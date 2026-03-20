@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 NCAA Tournament Bracket</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0a0e1a; color: #e0e6f0; min-width: 1400px; }
+  h1 { text-align: center; padding: 18px 0 6px; font-size: 1.5rem; color: #f0c040; letter-spacing: 1px; }
+  .subtitle { text-align: center; font-size: 0.78rem; color: #7a8aaa; margin-bottom: 14px; }
+
+  .bracket-wrap { display: flex; gap: 0; align-items: flex-start; padding: 0 8px 30px; }
+  .region-col { flex: 1; min-width: 0; }
+
+  /* Each region is its own section */
+  .region { margin-bottom: 18px; }
+  .region-title { text-align: center; font-size: 0.72rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    padding: 5px 0; margin-bottom: 6px; border-radius: 4px; }
+  .east-title  { background: #1a3a6e; color: #6aacff; }
+  .west-title  { background: #1a4a2a; color: #6adf8a; }
+  .south-title { background: #4a1a1a; color: #ff8a8a; }
+  .mid-title   { background: #3a2a10; color: #ffc060; }
+
+  /* Rounds layout */
+  .rounds { display: flex; gap: 4px; align-items: center; }
+  .round { display: flex; flex-direction: column; gap: 4px; }
+  .round-label { font-size: 0.6rem; text-align: center; color: #5a6a8a; margin-bottom: 3px; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* Matchup box */
+  .matchup { background: #131927; border: 1px solid #1e2a40; border-radius: 5px; width: 150px; padding: 1px 0; position: relative; }
+  .matchup.completed { border-color: #2a3a55; }
+  .matchup .connector { }
+
+  .team { display: flex; align-items: center; padding: 4px 6px; cursor: pointer; border-radius: 4px; transition: background 0.15s; min-height: 28px; gap: 4px; }
+  .team:hover:not(.locked) { background: #1e2f4a; }
+  .team.picked { background: #1a3a1a; border-left: 3px solid #4adf6a; }
+  .team.winner { background: #152a15; border-left: 3px solid #4adf6a; }
+  .team.loser { opacity: 0.5; }
+  .team.locked { cursor: default; }
+
+  .seed { font-size: 0.6rem; color: #5a6a8a; width: 14px; flex-shrink: 0; text-align: right; }
+  .name { font-size: 0.7rem; font-weight: 500; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .biz { font-size: 0.58rem; color: #7090b0; flex-shrink: 0; min-width: 22px; text-align: right; }
+  .biz.ranked { color: #f0c040; }
+  .score { font-size: 0.65rem; color: #c0d0e0; font-weight: 600; flex-shrink: 0; min-width: 22px; text-align: right; }
+
+  .divider { height: 1px; background: #1e2a40; margin: 0 6px; }
+
+  /* Final Four / Championship center */
+  .center-col { flex: 0 0 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 8px; gap: 0; }
+  .champ-label { font-size: 0.65rem; text-align: center; color: #f0c040; letter-spacing: 1px; text-transform: uppercase; margin: 4px 0; }
+  .champ-box { background: #1a1020; border: 2px solid #f0c040; border-radius: 6px; width: 180px; padding: 2px 0; margin: 2px 0; }
+  .champ-box .team { justify-content: space-between; }
+  .champ-box .name { font-size: 0.75rem; }
+
+  /* Legend */
+  .legend { display: flex; gap: 18px; justify-content: center; margin-bottom: 10px; font-size: 0.65rem; color: #7a8aaa; flex-wrap: wrap; }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .leg-done { background: #152a15; border-left: 3px solid #4adf6a; }
+  .leg-pick { background: #131927; border: 1px solid #1e2a40; cursor: pointer; }
+  .leg-sel  { background: #1a3a1a; border-left: 3px solid #4adf6a; }
+
+  .save-btn { display: block; margin: 0 auto 20px; padding: 10px 28px; background: #f0c040; color: #0a0e1a; border: none; border-radius: 6px;
+    font-size: 0.85rem; font-weight: 700; cursor: pointer; letter-spacing: 1px; }
+  .save-btn:hover { background: #ffd060; }
+  .reset-btn { display: block; margin: 0 auto 20px; padding: 8px 22px; background: transparent; color: #7a8aaa; border: 1px solid #3a4a60; border-radius: 6px;
+    font-size: 0.78rem; cursor: pointer; }
+  .reset-btn:hover { background: #1a2030; color: #c0d0e0; }
+  .btn-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<h1>🏀 2026 NCAA Tournament Bracket</h1>
+<p class="subtitle">Business school rankings: US News 2025 MBA Rankings &nbsp;|&nbsp; Click teams in upcoming games to make picks &nbsp;|&nbsp; "nr" = not ranked top 50 &nbsp;|&nbsp; "na" = no ranked program</p>
+
+<div class="legend">
+  <span><span class="leg-dot leg-done"></span> Final result</span>
+  <span><span class="leg-dot leg-sel"></span> Your pick</span>
+  <span><span class="leg-dot leg-pick"></span> Click to pick</span>
+  <span style="color:#f0c040">★ Gold = ranked biz school</span>
+</div>
+
+<div class="btn-row">
+  <button class="save-btn" onclick="savePicks()">💾 Save Picks</button>
+  <button class="reset-btn" onclick="resetPicks()">Reset My Picks</button>
+</div>
+
+<div id="bracket-root"></div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+// biz: business school US News MBA rank (number) or 'nr' or 'na'
+// Each region: 8 first-round matchups [top, bottom]
+// score: set if game is final. winner determined by higher score.
+
+const regions = [
+  {
+    id: 'east', name: 'EAST', titleClass: 'east-title',
+    matchups: [
+      { id:'e1',  t: {seed:1,  name:'Duke',           biz:13},  b: {seed:16, name:'Siena',           biz:'na'}, ts:71, bs:65, done:true },
+      { id:'e2',  t: {seed:8,  name:'Ohio State',     biz:24},  b: {seed:9,  name:'TCU',             biz:'nr'}, ts:64, bs:66, done:true },
+      { id:'e3',  t: {seed:5,  name:"St. John's",     biz:'nr'}, b: {seed:12, name:'Northern Iowa',  biz:'na'}, done:false },
+      { id:'e4',  t: {seed:4,  name:'Kansas',         biz:'nr'}, b: {seed:13, name:'Cal Baptist',    biz:'na'}, done:false },
+      { id:'e5',  t: {seed:6,  name:'Louisville',     biz:'nr'}, b: {seed:11, name:'South Florida',  biz:'nr'}, ts:83, bs:79, done:true },
+      { id:'e6',  t: {seed:3,  name:'Michigan State', biz:35},  b: {seed:14, name:'N. Dakota St.',  biz:'na'}, ts:92, bs:67, done:true },
+      { id:'e7',  t: {seed:7,  name:'UCLA',           biz:18},  b: {seed:10, name:'UCF',             biz:'na'}, done:false },
+      { id:'e8',  t: {seed:2,  name:'UConn',          biz:'nr'}, b: {seed:15, name:'Furman',         biz:'na'}, done:false },
+    ]
+  },
+  {
+    id: 'west', name: 'WEST', titleClass: 'west-title',
+    matchups: [
+      { id:'w1',  t: {seed:1,  name:'Arizona',        biz:'nr'}, b: {seed:16, name:'LIU',            biz:'na'}, done:false },
+      { id:'w2',  t: {seed:8,  name:'Villanova',      biz:'nr'}, b: {seed:9,  name:'Utah State',     biz:'na'}, done:false },
+      { id:'w3',  t: {seed:5,  name:'Wisconsin',      biz:38},  b: {seed:12, name:'High Point',     biz:'na'}, ts:82, bs:83, done:true },
+      { id:'w4',  t: {seed:4,  name:'Arkansas',       biz:41},  b: {seed:13, name:'Hawaii',          biz:'na'}, ts:97, bs:78, done:true },
+      { id:'w5',  t: {seed:6,  name:'BYU',            biz:38},  b: {seed:11, name:'Texas*',          biz:16},  ts:71, bs:79, done:true },
+      { id:'w6',  t: {seed:3,  name:'Gonzaga',        biz:'na'}, b: {seed:14, name:'Kennesaw St.',   biz:'na'}, ts:73, bs:64, done:true },
+      { id:'w7',  t: {seed:7,  name:'Miami (FL)',     biz:'nr'}, b: {seed:10, name:'Missouri',       biz:'nr'}, done:false },
+      { id:'w8',  t: {seed:2,  name:'Purdue',         biz:24},  b: {seed:15, name:'Queens',          biz:'na'}, done:false },
+    ]
+  },
+  {
+    id: 'south', name: 'SOUTH', titleClass: 'south-title',
+    matchups: [
+      { id:'s1',  t: {seed:1,  name:'Florida',        biz:'nr'}, b: {seed:16, name:'Prairie View*',  biz:'na'}, done:false },
+      { id:'s2',  t: {seed:8,  name:'Clemson',        biz:'nr'}, b: {seed:9,  name:'Iowa',           biz:'nr'}, done:false },
+      { id:'s3',  t: {seed:5,  name:'Vanderbilt',     biz:18},  b: {seed:12, name:'McNeese State',  biz:'na'}, ts:78, bs:68, done:true },
+      { id:'s4',  t: {seed:4,  name:'Nebraska',       biz:'nr'}, b: {seed:13, name:'Troy',           biz:'na'}, ts:76, bs:47, done:true },
+      { id:'s5',  t: {seed:6,  name:'N. Carolina',    biz:28},  b: {seed:11, name:'VCU',            biz:'na'}, ts:78, bs:82, done:true },
+      { id:'s6',  t: {seed:3,  name:'Illinois',       biz:'nr'}, b: {seed:14, name:'Penn',           biz:1},   ts:105,bs:70, done:true },
+      { id:'s7',  t: {seed:7,  name:"Saint Mary's",   biz:'na'}, b: {seed:10, name:'Texas A&M',      biz:24},  ts:50, bs:63, done:true },
+      { id:'s8',  t: {seed:2,  name:'Houston',        biz:'nr'}, b: {seed:15, name:'Idaho',          biz:'na'}, ts:78, bs:47, done:true },
+    ]
+  },
+  {
+    id: 'mid', name: 'MIDWEST', titleClass: 'mid-title',
+    matchups: [
+      { id:'m1',  t: {seed:1,  name:'Michigan',       biz:13},  b: {seed:16, name:'Howard*',         biz:'na'}, ts:101,bs:80, done:true },
+      { id:'m2',  t: {seed:8,  name:'Georgia',        biz:29},  b: {seed:9,  name:'Saint Louis',     biz:'nr'}, ts:77, bs:102,done:true },
+      { id:'m3',  t: {seed:5,  name:'Texas Tech',     biz:'nr'}, b: {seed:12, name:'Akron',          biz:'na'}, done:false },
+      { id:'m4',  t: {seed:4,  name:'Alabama',        biz:'nr'}, b: {seed:13, name:'Hofstra',        biz:'na'}, done:false },
+      { id:'m5',  t: {seed:6,  name:'Tennessee',      biz:'nr'}, b: {seed:11, name:'Miami (OH)**',   biz:'na'}, done:false },
+      { id:'m6',  t: {seed:3,  name:'Virginia',       biz:11},  b: {seed:14, name:'Wright State',   biz:'na'}, done:false },
+      { id:'m7',  t: {seed:7,  name:'Kentucky',       biz:'nr'}, b: {seed:10, name:'Santa Clara',    biz:'nr'}, done:false },
+      { id:'m8',  t: {seed:2,  name:'Iowa State',     biz:'nr'}, b: {seed:15, name:'Tennessee St.',  biz:'na'}, done:false },
+    ]
+  }
+];
+
+// First Four note
+// *Texas beat NC State; *Prairie View beat Lehigh; *Howard beat UMBC; **Miami (OH) beat SMU
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+// picks[matchupId] = 't' or 'b'
+// advancedWinners[matchupId] = winner team object (used for R2+)
+let picks = {};
+let r2Picks = {}; // round2[regionId][matchupIndex] = 't'|'b'
+let s16Picks = {};
+let e8Picks = {};
+let ff1Pick = null, ff2Pick = null, champPick = null;
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function getWinner(matchup) {
+  if (matchup.done) {
+    return matchup.ts > matchup.bs ? 't' : 'b';
+  }
+  return picks[matchup.id] || null;
+}
+
+function winnerTeam(matchup) {
+  const w = getWinner(matchup);
+  if (!w) return null;
+  return w === 't' ? matchup.t : matchup.b;
+}
+
+function bizLabel(biz) {
+  if (typeof biz === 'number') return '#' + biz;
+  return biz;
+}
+function bizClass(biz) {
+  return typeof biz === 'number' ? 'biz ranked' : 'biz';
+}
+
+function loadPicks() {
+  try {
+    const saved = localStorage.getItem('ncaa2026picks');
+    if (saved) picks = JSON.parse(saved);
+  } catch(e) {}
+}
+function savePicks() {
+  localStorage.setItem('ncaa2026picks', JSON.stringify(picks));
+  alert('Picks saved!');
+}
+function resetPicks() {
+  if (!confirm('Reset all your picks?')) return;
+  picks = {};
+  localStorage.removeItem('ncaa2026picks');
+  render();
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function teamHTML(team, side, matchup, isWinner, isLoser) {
+  const cls = ['team'];
+  if (matchup.done) { cls.push('locked'); if (isWinner) cls.push('winner'); if (isLoser) cls.push('loser'); }
+  else if (picks[matchup.id] === side) cls.push('picked');
+
+  const scoreVal = side === 't' ? matchup.ts : matchup.bs;
+  const scoreHTML = matchup.done ? `<span class="score">${scoreVal}</span>` : '';
+
+  return `<div class="${cls.join(' ')}" onclick="pick('${matchup.id}','${side}')" data-mid="${matchup.id}" data-side="${side}">
+    <span class="seed">${team.seed}</span>
+    <span class="name">${team.name}</span>
+    <span class="${bizClass(team.biz)}">${bizLabel(team.biz)}</span>
+    ${scoreHTML}
+  </div>`;
+}
+
+function matchupHTML(matchup) {
+  const w = getWinner(matchup);
+  const tIsWinner = w === 't', bIsWinner = w === 'b';
+  return `<div class="matchup${matchup.done?' completed':''}">
+    ${teamHTML(matchup.t, 't', matchup, tIsWinner, bIsWinner)}
+    <div class="divider"></div>
+    ${teamHTML(matchup.b, 'b', matchup, bIsWinner, tIsWinner)}
+  </div>`;
+}
+
+// Build a round-2 matchup from two r1 matchup IDs
+function r2MatchupHTML(r2id, mid1, mid2) {
+  const m1 = allMatchups[mid1], m2 = allMatchups[mid2];
+  const w1 = winnerTeam(m1), w2 = winnerTeam(m2);
+  return buildFutureMatchup(r2id, w1, w2, 'r2');
+}
+
+function buildFutureMatchup(id, teamTop, teamBot, pickSet) {
+  const store = pickSet === 'r2' ? picks : picks;
+  const picked = picks[id];
+  const tCls = ['team', teamTop ? '' : 'tbd'].join(' ').trim() + (picked==='t' ? ' picked' : '');
+  const bCls = ['team', teamBot ? '' : 'tbd'].join(' ').trim() + (picked==='b' ? ' picked' : '');
+  const canPick = teamTop && teamBot;
+
+  const tHTML = `<div class="${tCls}" onclick="${canPick?`pickFuture('${id}','t')`:''}">
+    ${teamTop ? `<span class="seed">${teamTop.seed}</span><span class="name">${teamTop.name}</span><span class="${bizClass(teamTop.biz)}">${bizLabel(teamTop.biz)}</span>` : '<span class="name" style="color:#3a4a6a;font-style:italic">TBD</span>'}
+  </div>`;
+  const bHTML = `<div class="${bCls}" onclick="${canPick?`pickFuture('${id}','b')`:''}">
+    ${teamBot ? `<span class="seed">${teamBot.seed}</span><span class="name">${teamBot.name}</span><span class="${bizClass(teamBot.biz)}">${bizLabel(teamBot.biz)}</span>` : '<span class="name" style="color:#3a4a6a;font-style:italic">TBD</span>'}
+  </div>`;
+  return `<div class="matchup">${tHTML}<div class="divider"></div>${bHTML}</div>`;
+}
+
+// ─── MAIN RENDER ──────────────────────────────────────────────────────────────
+let allMatchups = {};
+
+function render() {
+  // Build lookup
+  allMatchups = {};
+  regions.forEach(r => r.matchups.forEach(m => { allMatchups[m.id] = m; }));
+
+  // Build full bracket HTML
+  let html = '<div class="bracket-wrap">';
+
+  // LEFT SIDE: East (top) + West (bottom)
+  html += '<div style="display:flex;flex-direction:column;gap:12px;flex:1;">';
+  html += renderRegionLeft(regions[0]); // East
+  html += renderRegionLeft(regions[1]); // West
+  html += '</div>';
+
+  // CENTER
+  html += renderCenter();
+
+  // RIGHT SIDE: South + Midwest
+  html += '<div style="display:flex;flex-direction:column;gap:12px;flex:1;">';
+  html += renderRegionRight(regions[2]); // South
+  html += renderRegionRight(regions[3]); // Midwest
+  html += '</div>';
+
+  html += '</div>';
+  html += '<p style="text-align:center;font-size:0.65rem;color:#3a4a6a;margin-bottom:20px;">* First Four winner &nbsp;|&nbsp; Rankings: US News 2025 Full-time MBA &nbsp;|&nbsp; Results through Thursday March 19, 2026 &nbsp;|&nbsp; Friday games open for picks</p>';
+
+  document.getElementById('bracket-root').innerHTML = html;
+}
+
+function renderRegionLeft(region) {
+  const ms = region.matchups;
+  // R1 = 8 matchups, R2 = 4, S16 = 2, E8 = 1
+  const r2 = [
+    { id: region.id+'_r2_0', m1: ms[0].id, m2: ms[1].id },
+    { id: region.id+'_r2_1', m1: ms[2].id, m2: ms[3].id },
+    { id: region.id+'_r2_2', m1: ms[4].id, m2: ms[5].id },
+    { id: region.id+'_r2_3', m1: ms[6].id, m2: ms[7].id },
+  ];
+  const s16 = [
+    { id: region.id+'_s16_0', m1: r2[0].id, m2: r2[1].id },
+    { id: region.id+'_s16_1', m1: r2[2].id, m2: r2[3].id },
+  ];
+  const e8 = { id: region.id+'_e8', m1: s16[0].id, m2: s16[1].id };
+
+  // Build round arrays
+  const r1HTML = ms.map(m => matchupHTML(m)).join('');
+
+  const r2HTML = r2.map(g => {
+    const w1 = winnerTeam(allMatchups[g.m1]), w2 = winnerTeam(allMatchups[g.m2]);
+    return buildFutureMatchup(g.id, w1, w2, 'r2');
+  }).join('');
+
+  const s16HTML = s16.map(g => {
+    const w1 = futureWinner(g.m1), w2 = futureWinner(g.m2);
+    return buildFutureMatchup(g.id, w1, w2, 's16');
+  }).join('');
+
+  const e8w1 = futureWinner(e8.m1), e8w2 = futureWinner(e8.m2);
+  const e8HTML = buildFutureMatchup(e8.id, e8w1, e8w2, 'e8');
+
+  // store e8 id for FF
+  window[region.id + '_e8id'] = e8.id;
+  window[region.id + '_e8w'] = futureWinner(e8.id);
+
+  return `<div class="region">
+    <div class="region-title ${region.titleClass}">${region.name} &nbsp;•&nbsp; #1 ${ms[0].t.name}</div>
+    <div class="rounds" style="justify-content:flex-start;">
+      <div>
+        <div class="round-label">Round of 64</div>
+        <div class="round" style="gap:4px;">${r1HTML}</div>
+      </div>
+      <div>
+        <div class="round-label">Round of 32</div>
+        <div class="round" style="gap:34px;margin-top:16px;">${r2HTML}</div>
+      </div>
+      <div>
+        <div class="round-label">Sweet 16</div>
+        <div class="round" style="gap:106px;margin-top:50px;">${s16HTML}</div>
+      </div>
+      <div>
+        <div class="round-label">Elite 8</div>
+        <div class="round" style="margin-top:130px;">${e8HTML}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderRegionRight(region) {
+  const ms = region.matchups;
+  const r2 = [
+    { id: region.id+'_r2_0', m1: ms[0].id, m2: ms[1].id },
+    { id: region.id+'_r2_1', m1: ms[2].id, m2: ms[3].id },
+    { id: region.id+'_r2_2', m1: ms[4].id, m2: ms[5].id },
+    { id: region.id+'_r2_3', m1: ms[6].id, m2: ms[7].id },
+  ];
+  const s16 = [
+    { id: region.id+'_s16_0', m1: r2[0].id, m2: r2[1].id },
+    { id: region.id+'_s16_1', m1: r2[2].id, m2: r2[3].id },
+  ];
+  const e8 = { id: region.id+'_e8', m1: s16[0].id, m2: s16[1].id };
+
+  const r1HTML = ms.map(m => matchupHTML(m)).join('');
+  const r2HTML = r2.map(g => {
+    const w1 = winnerTeam(allMatchups[g.m1]), w2 = winnerTeam(allMatchups[g.m2]);
+    return buildFutureMatchup(g.id, w1, w2, 'r2');
+  }).join('');
+  const s16HTML = s16.map(g => {
+    const w1 = futureWinner(g.m1), w2 = futureWinner(g.m2);
+    return buildFutureMatchup(g.id, w1, w2, 's16');
+  }).join('');
+  const e8w1 = futureWinner(e8.m1), e8w2 = futureWinner(e8.m2);
+  const e8HTML = buildFutureMatchup(e8.id, e8w1, e8w2, 'e8');
+
+  window[region.id + '_e8id'] = e8.id;
+  window[region.id + '_e8w'] = futureWinner(e8.id);
+
+  return `<div class="region">
+    <div class="region-title ${region.titleClass}">${region.name} &nbsp;•&nbsp; #1 ${ms[0].t.name}</div>
+    <div class="rounds" style="justify-content:flex-end;">
+      <div>
+        <div class="round-label">Elite 8</div>
+        <div class="round" style="margin-top:130px;">${e8HTML}</div>
+      </div>
+      <div>
+        <div class="round-label">Sweet 16</div>
+        <div class="round" style="gap:106px;margin-top:50px;">${s16HTML}</div>
+      </div>
+      <div>
+        <div class="round-label">Round of 32</div>
+        <div class="round" style="gap:34px;margin-top:16px;">${r2HTML}</div>
+      </div>
+      <div>
+        <div class="round-label">Round of 64</div>
+        <div class="round" style="gap:4px;">${r1HTML}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function futureWinner(id) {
+  // id could be a r1 matchup id OR a future id (r2, s16, e8)
+  const r1 = allMatchups[id];
+  if (r1) return winnerTeam(r1);
+  // future matchup
+  const p = picks[id];
+  if (!p) return null;
+  // We need to look up what teams were in this matchup...
+  // We'll do this by re-computing from scratch each time
+  return window['_fw_' + id + '_' + p] || null;
+}
+
+function renderCenter() {
+  // FF1: East winner vs South winner (left bracket)
+  // FF2: West winner vs Midwest winner (right bracket)
+  const eastE8 = window['east_e8id'], westE8 = window['west_e8id'];
+  const southE8 = window['south_e8id'], midE8 = window['mid_e8id'];
+
+  const ff1id = 'ff1', ff2id = 'ff2', champid = 'champ';
+  const ff1t = futureWinner(eastE8 || ''), ff1b = futureWinner(southE8 || '');
+  const ff2t = futureWinner(westE8 || ''), ff2b = futureWinner(midE8 || '');
+
+  const ff1HTML = buildFutureMatchup(ff1id, ff1t, ff1b, 'ff');
+  const ff2HTML = buildFutureMatchup(ff2id, ff2t, ff2b, 'ff');
+
+  const champT = futureWinner(ff1id), champB = futureWinner(ff2id);
+  const champHTML = buildFutureMatchup(champid, champT, champB, 'champ');
+
+  return `<div class="center-col">
+    <div class="champ-label">Final Four</div>
+    <div style="transform:scale(0.95)">${ff1HTML}</div>
+    <div class="champ-label" style="margin-top:10px;">🏆 Championship</div>
+    <div style="transform:scale(1.05)">${champHTML}</div>
+    <div class="champ-label" style="margin-top:10px;">Final Four</div>
+    <div style="transform:scale(0.95)">${ff2HTML}</div>
+    <div style="font-size:0.6rem;color:#4a5a7a;margin-top:8px;text-align:center;">Apr 4–6<br>Indianapolis</div>
+  </div>`;
+}
+
+// ─── PICKING LOGIC ─────────────────────────────────────────────────────────────
+function pick(mid, side) {
+  const m = allMatchups[mid];
+  if (!m || m.done) return;
+  if (picks[mid] === side) { delete picks[mid]; } else { picks[mid] = side; }
+  render();
+}
+
+function pickFuture(id, side) {
+  if (picks[id] === side) { delete picks[id]; } else { picks[id] = side; }
+  render();
+}
+
+// ─── BOOT ─────────────────────────────────────────────────────────────────────
+// We need a two-pass system: first render populates window._fw_* for future winners,
+// then re-render reads them. We store future winner teams after render.
+// Simpler: just recompute on each render by walking the tree.
+
+// Override futureWinner to walk the tree properly
+function computeFutureWinners() {
+  // Walk all future matchups and store teams
+  regions.forEach(region => {
+    const ms = region.matchups;
+    const r2 = [
+      { id: region.id+'_r2_0', m1: ms[0].id, m2: ms[1].id },
+      { id: region.id+'_r2_1', m1: ms[2].id, m2: ms[3].id },
+      { id: region.id+'_r2_2', m1: ms[4].id, m2: ms[5].id },
+      { id: region.id+'_r2_3', m1: ms[6].id, m2: ms[7].id },
+    ];
+    const s16 = [
+      { id: region.id+'_s16_0', m1: r2[0].id, m2: r2[1].id },
+      { id: region.id+'_s16_1', m1: r2[2].id, m2: r2[3].id },
+    ];
+    const e8 = { id: region.id+'_e8', m1: s16[0].id, m2: s16[1].id };
+
+    // For each future matchup, store the two teams
+    const storeTeams = (g, getT, getB) => {
+      window['_fw_' + g.id + '_t'] = getT;
+      window['_fw_' + g.id + '_b'] = getB;
+    };
+
+    // R2
+    r2.forEach(g => {
+      const t = winnerTeam(allMatchups[g.m1]), b = winnerTeam(allMatchups[g.m2]);
+      window['_fw_' + g.id + '_t'] = t; window['_fw_' + g.id + '_b'] = b;
+    });
+    // S16
+    s16.forEach(g => {
+      const t = resolveWinner(r2.find(x=>x.id===g.m1));
+      const b = resolveWinner(r2.find(x=>x.id===g.m2));
+      window['_fw_' + g.id + '_t'] = t; window['_fw_' + g.id + '_b'] = b;
+    });
+    // E8
+    const e8t = resolveWinner(s16[0]), e8b = resolveWinner(s16[1]);
+    window['_fw_' + e8.id + '_t'] = e8t; window['_fw_' + e8.id + '_b'] = e8b;
+    window[region.id + '_e8id'] = e8.id;
+    window[region.id + '_e8w'] = picks[e8.id] ? (picks[e8.id]==='t' ? e8t : e8b) : null;
+  });
+}
+
+function resolveWinner(futureGame) {
+  if (!futureGame) return null;
+  const t = window['_fw_' + futureGame.id + '_t'];
+  const b = window['_fw_' + futureGame.id + '_b'];
+  const p = picks[futureGame.id];
+  if (!p) return null;
+  return p === 't' ? t : b;
+}
+
+// Override futureWinner
+futureWinner = function(id) {
+  if (!id) return null;
+  const r1 = allMatchups[id];
+  if (r1) return winnerTeam(r1);
+  const p = picks[id];
+  if (!p) return null;
+  return window['_fw_' + id + '_' + p] || null;
+};
+
+function render() {
+  // Build lookup first
+  allMatchups = {};
+  regions.forEach(r => r.matchups.forEach(m => { allMatchups[m.id] = m; }));
+  computeFutureWinners();
+
+  let html = '<div class="bracket-wrap">';
+  html += '<div style="display:flex;flex-direction:column;gap:12px;flex:1;">';
+  html += renderRegionLeft(regions[0]);
+  html += renderRegionLeft(regions[1]);
+  html += '</div>';
+  html += renderCenter();
+  html += '<div style="display:flex;flex-direction:column;gap:12px;flex:1;">';
+  html += renderRegionRight(regions[2]);
+  html += renderRegionRight(regions[3]);
+  html += '</div>';
+  html += '</div>';
+  html += '<p style="text-align:center;font-size:0.65rem;color:#3a4a6a;margin-bottom:20px;padding:0 20px;">* First Four winner &nbsp;|&nbsp; Rankings: US News 2025 Full-time MBA (2026 not yet published) &nbsp;|&nbsp; Results through Thursday March 19, 2026 &nbsp;|&nbsp; Friday March 20 games still in progress — make your picks!</p>';
+
+  document.getElementById('bracket-root').innerHTML = html;
+}
+
+loadPicks();
+render();
+</script>
+</body>
+</html>
