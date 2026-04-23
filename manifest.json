@@ -1,0 +1,19 @@
+{
+  "name": "Garden Tracker",
+  "short_name": "Garden",
+  "description": "Track planting, watering, and garden progress",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a2e1a",
+  "theme_color": "#2d5a27",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
